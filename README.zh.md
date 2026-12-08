@@ -8,7 +8,7 @@
 
 ### Desktop：安装 GitHub Release
 
-从 [v0.2.1-rc.3 GitHub Release](https://github.com/rongzi5/dsh-whale-pet/releases/tag/v0.2.1-rc.3) 下载 `deepseek-ai-dsh-client-ui-whale-pet-0.2.1-rc.3.tgz`。打开 DeepSeek Harness Desktop 的 **Plugins** 页面，选择 **Install bundle**，选中下载的 `.tgz` 并确认；如有提示则重启 Desktop。Desktop 自行管理保留的 `desktop` profile，不要对它运行 profile 安装脚本。
+从 [v0.2.1 GitHub Release](https://github.com/rongzi5/dsh-whale-pet/releases/tag/v0.2.1) 下载 `deepseek-ai-dsh-client-ui-whale-pet-0.2.1.tgz`。打开 DeepSeek Harness Desktop 的 **Plugins** 页面，选择 **Install bundle**，选中下载的 `.tgz` 并确认；如有提示则重启 Desktop。Desktop 自行管理保留的 `desktop` profile，不要对它运行 profile 安装脚本。
 
 ### CLI / Web profile
 

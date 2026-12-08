@@ -8,7 +8,7 @@ A persistent 3D orca companion for DeepSeek Harness. It lives at the edge of the
 
 ### Desktop: GitHub Release bundle
 
-Download `deepseek-ai-dsh-client-ui-whale-pet-0.2.1-rc.3.tgz` from the [v0.2.1-rc.3 GitHub Release](https://github.com/rongzi5/dsh-whale-pet/releases/tag/v0.2.1-rc.3). In DeepSeek Harness Desktop, open **Plugins**, choose **Install bundle**, select the downloaded `.tgz`, and confirm. Restart Desktop if prompted. Desktop manages its reserved `desktop` profile; do not use the profile installer for it.
+Download `deepseek-ai-dsh-client-ui-whale-pet-0.2.1.tgz` from the [v0.2.1 GitHub Release](https://github.com/rongzi5/dsh-whale-pet/releases/tag/v0.2.1). In DeepSeek Harness Desktop, open **Plugins**, choose **Install bundle**, select the downloaded `.tgz`, and confirm. Restart Desktop if prompted. Desktop manages its reserved `desktop` profile; do not use the profile installer for it.
 
 ### CLI / Web profile
 

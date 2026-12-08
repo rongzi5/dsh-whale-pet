@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-whale-pet/README.md
-README.md: 7d4338c37252e9a5ab4630221367e2e80b97b178
-README.zh.md: 2473c850e4f3ef1ad88e52b1de3c8f5192a5d3a7
+README.md: d342b2c3d8e025016cff6dd6bc4b4725a8137723
+README.zh.md: 8ad175f30311c23f64b0fe119477402b336b3a0f

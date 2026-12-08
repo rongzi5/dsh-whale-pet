@@ -295,6 +295,47 @@ export function createWhaleScene(canvas: HTMLCanvasElement): WhaleScene {
     petBaseY,
   })
 
+  // Fit the original belly to the floor and relax only the rear of the body.
+  petPivot.updateMatrixWorld(true)
+  const floorY = -2.1
+  const sleepers: THREE.Mesh[] = []
+  model.traverse(node => {
+    if (!(node instanceof THREE.Mesh)) return
+    const positions = node.geometry.getAttribute('position')
+    const rest = positions.clone()
+    const toLocal = node.matrixWorld.clone().invert()
+    const point = new THREE.Vector3()
+    for (let i = 0; i < positions.count; i++) {
+      point.fromBufferAttribute(positions, i)
+      point.applyMatrix4(node.matrixWorld)
+      const bodyX = point.x + petCenter.x
+      const fraction = (bodyX - bb.min.x) / (bb.max.x - bb.min.x)
+      const rear = Math.min(1, Math.max(0, (fraction - 0.53) / 0.47))
+      const tailDrop = 0.65 * rear * rear * (3 - 2 * rear)
+      const height = point.y + petCenter.y - bb.min.y - 0.055 - tailDrop
+      const flukeRelax = node.parent === tailGroup ? 0.55 * (point.y + petCenter.y - bodyTipY) : 0
+      point.y = floorY + Math.max(0.008, height - flukeRelax)
+      point.applyMatrix4(toLocal)
+      rest.setXYZ(i, point.x, point.y, point.z)
+    }
+    node.geometry.morphAttributes.position = [rest]
+    node.updateMorphTargets()
+    sleepers.push(node)
+  })
+
+  const shadowGeometry = new THREE.PlaneGeometry(petBounds.max.x - petBounds.min.x + 1, 4)
+  const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x354268, transparent: true, depthWrite: false })
+  shadowMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec2 floorUV;\n' + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nfloorUV = uv;')
+    shader.fragmentShader = 'varying vec2 floorUV;\n' + shader.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= 1.0 - smoothstep(0.12, 1.0, length(floorUV * 2.0 - 1.0));')
+  }
+  const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial)
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.y = floorY - 0.02
+  petPivot.add(shadow)
+  geoms.push(shadowGeometry)
+  mats.push(shadowMaterial)
+  let restWeight = 0
   function resize(width: number, height: number, dpr: number): void {
     renderer.setPixelRatio(Math.min(Math.max(dpr, 1), 2))
     renderer.setSize(width, height)
@@ -304,6 +345,28 @@ export function createWhaleScene(canvas: HTMLCanvasElement): WhaleScene {
 
   function render(deltaSeconds: number, elapsedSeconds: number, external: WhaleExternalState): void {
     animator.update(deltaSeconds, elapsedSeconds, external)
+
+    const target = external.activity.mood === 'sleeping' && !external.dragging ? 1 : 0
+    restWeight += (target - restWeight) * (1 - Math.exp(-5 * Math.min(deltaSeconds, 0.1)))
+    shadowMaterial.opacity = 0.22 * restWeight
+    shadow.visible = restWeight > 0.001
+    const awake = 1 - restWeight
+    for (const mesh of sleepers) mesh.morphTargetInfluences![0] = restWeight
+    for (const object of [petPivot, model]) {
+      object.rotation.x *= awake
+      object.rotation.z *= awake
+    }
+    model.rotation.y *= awake
+    model.position.y = petBaseY + (model.position.y - petBaseY) * awake
+    const breath = 1 + 0.014 * Math.sin(elapsedSeconds * 1.45)
+    petPivot.scale.y = petPivot.scale.y * awake + breath * restWeight
+    petPivot.position.y = petPivot.position.y * awake + floorY * (1 - breath) * restWeight
+    tailGroup.rotation.x *= awake
+    tailGroup.rotation.y *= awake
+    for (const { pivot } of finPivots) {
+      pivot.rotation.x *= awake
+      pivot.rotation.z *= awake
+    }
     renderer.render(scene, camera)
   }
 

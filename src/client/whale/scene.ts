@@ -323,18 +323,6 @@ export function createWhaleScene(canvas: HTMLCanvasElement): WhaleScene {
     sleepers.push(node)
   })
 
-  const shadowGeometry = new THREE.PlaneGeometry(petBounds.max.x - petBounds.min.x + 1, 4)
-  const shadowMaterial = new THREE.MeshBasicMaterial({ color: 0x354268, transparent: true, depthWrite: false })
-  shadowMaterial.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec2 floorUV;\n' + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nfloorUV = uv;')
-    shader.fragmentShader = 'varying vec2 floorUV;\n' + shader.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= 1.0 - smoothstep(0.12, 1.0, length(floorUV * 2.0 - 1.0));')
-  }
-  const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial)
-  shadow.rotation.x = -Math.PI / 2
-  shadow.position.y = floorY - 0.02
-  petPivot.add(shadow)
-  geoms.push(shadowGeometry)
-  mats.push(shadowMaterial)
   let restWeight = 0
   function resize(width: number, height: number, dpr: number): void {
     renderer.setPixelRatio(Math.min(Math.max(dpr, 1), 2))
@@ -347,9 +335,9 @@ export function createWhaleScene(canvas: HTMLCanvasElement): WhaleScene {
     animator.update(deltaSeconds, elapsedSeconds, external)
 
     const target = external.activity.mood === 'sleeping' && !external.dragging ? 1 : 0
-    restWeight += (target - restWeight) * (1 - Math.exp(-5 * Math.min(deltaSeconds, 0.1)))
-    shadowMaterial.opacity = 0.22 * restWeight
-    shadow.visible = restWeight > 0.001
+    // Drift down gently into the resting shape; respond faster when woken.
+    const transitionRate = target ? 1.2 : 2.2
+    restWeight += (target - restWeight) * (1 - Math.exp(-transitionRate * Math.min(deltaSeconds, 0.1)))
     const awake = 1 - restWeight
     for (const mesh of sleepers) mesh.morphTargetInfluences![0] = restWeight
     for (const object of [petPivot, model]) {
@@ -360,7 +348,9 @@ export function createWhaleScene(canvas: HTMLCanvasElement): WhaleScene {
     model.position.y = petBaseY + (model.position.y - petBaseY) * awake
     const breath = 1 + 0.014 * Math.sin(elapsedSeconds * 1.45)
     petPivot.scale.y = petPivot.scale.y * awake + breath * restWeight
-    petPivot.position.y = petPivot.position.y * awake + floorY * (1 - breath) * restWeight
+    // The host's shadow is a separate DOM element below the canvas centre.
+    // Lower the entire sleeping model toward it, not just its internal mesh.
+    petPivot.position.y = petPivot.position.y * awake + (floorY * (1 - breath) - 1.15) * restWeight
     tailGroup.rotation.x *= awake
     tailGroup.rotation.y *= awake
     for (const { pivot } of finPivots) {
